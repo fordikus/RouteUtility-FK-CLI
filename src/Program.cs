@@ -158,7 +158,7 @@ internal static class Program
         }
 
         Task? tgAutostartTask = null;
-        if (cfg.TgAutoStart && ProcessHelper.IsAdministrator())
+        if (cfg.TgEnabled && cfg.TgAutoStart && ProcessHelper.IsAdministrator())
         {
             tgAutostartTask = Task.Run(async () =>
             {

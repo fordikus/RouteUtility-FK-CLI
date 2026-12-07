@@ -998,7 +998,7 @@ public sealed class MenuApp : IDisposable
         while (true)
         {
             TgProxyServiceStatus st = await _tgManager.GetStatusAsync(_cfg).ConfigureAwait(false);
-            if (!autoEnsured && _cfg.TgAutoStart && (!st.ServiceRunning || !st.AutoStartEnabled))
+            if (!autoEnsured && _cfg.TgEnabled && _cfg.TgAutoStart && (!st.ServiceRunning || !st.AutoStartEnabled))
             {
                 autoEnsured = true;
                 await _tgManager.StartAsync(_cfg).ConfigureAwait(false);
@@ -1006,6 +1006,7 @@ public sealed class MenuApp : IDisposable
             }
 
             bool tgOn = st.ServiceRunning || st.PortListening;
+            bool svcRunning = st.ServiceRunning;
             string statusLine = tgOn
                 ? $"{Ansi.Ok}● Прокси включён{Ansi.Reset}  {Ansi.Muted}•  {st.Host}:{st.Port}  •  Автозапуск с Windows: {(_cfg.TgAutoStart ? "вкл" : "выкл")}{Ansi.Reset}"
                 : $"{Ansi.Err}○ Прокси выключен{Ansi.Reset}  {Ansi.Muted}•  {st.Host}:{st.Port}  •  Автозапуск с Windows: {(_cfg.TgAutoStart ? "вкл" : "выкл")}{Ansi.Reset}";
@@ -1020,6 +1021,7 @@ public sealed class MenuApp : IDisposable
                 subtitle,
                 () =>
                 [
+                    $"Служба прокси   : {(svcRunning ? $"{Ansi.Err}{"остановить",-12}{Ansi.Reset}" : $"{Ansi.Ok}{"запустить",-12}{Ansi.Reset}")} {Ansi.Muted}— {(svcRunning ? "Остановить фоновую службу прокси" : "Запустить фоновую службу прокси")}{Ansi.Reset}",
                     $"Открыть Telegram: {Ansi.Accent}{"подключить",-12}{Ansi.Reset} {Ansi.Muted}— Применить прокси в Telegram Desktop{Ansi.Reset}",
                     $"Ссылка tg://    : {Ansi.Accent}{"скопировать",-12}{Ansi.Reset} {Ansi.Muted}— Копировать ссылку в буфер обмена{Ansi.Reset}",
                     $"Автозапуск Win  : {(_cfg.TgAutoStart ? $"{Ansi.Ok}{"вкл",-12}{Ansi.Reset}" : $"{Ansi.Err}{"выкл",-12}{Ansi.Reset}")} {Ansi.Muted}— Автостарт фоновой службы с Windows{Ansi.Reset}",
@@ -1028,11 +1030,32 @@ public sealed class MenuApp : IDisposable
                 ],
                 sel);
 
-            if (choice < 0 || choice == 4) return;
+            if (choice < 0 || choice == 5) return;
             sel = choice;
             notice = null;
 
             if (choice == 0)
+            {
+                if (svcRunning)
+                {
+                    _cfg.TgEnabled = false;
+                    _cfg.Save();
+                    (bool ok, string msg) = await _tgManager.StopAsync(disableAutostart: false).ConfigureAwait(false);
+                    notice = msg;
+                    noticeOk = ok;
+                    Log(msg, ok ? LogLevel.Info : LogLevel.Warning);
+                }
+                else
+                {
+                    _cfg.TgEnabled = true;
+                    _cfg.Save();
+                    (bool ok, string msg) = await _tgManager.StartAsync(_cfg).ConfigureAwait(false);
+                    notice = msg;
+                    noticeOk = ok;
+                    Log(msg, ok ? LogLevel.Success : LogLevel.Warning);
+                }
+            }
+            else if (choice == 1)
             {
                 string link = _cfg.BuildTgLink();
                 await CopyTextToClipboardAsync(link).ConfigureAwait(false);
@@ -1058,7 +1081,7 @@ public sealed class MenuApp : IDisposable
                     noticeOk = true;
                 }
             }
-            else if (choice == 1)
+            else if (choice == 2)
             {
                 string link = _cfg.BuildTgLink();
                 bool copied = await CopyTextToClipboardAsync(link).ConfigureAwait(false);
@@ -1068,28 +1091,17 @@ public sealed class MenuApp : IDisposable
                 noticeOk = copied;
                 if (copied) Log("Ссылка Telegram Прокси скопирована.", LogLevel.Success);
             }
-            else if (choice == 2)
+            else if (choice == 3)
             {
                 _cfg.TgAutoStart = !_cfg.TgAutoStart;
-                _cfg.TgEnabled = _cfg.TgAutoStart;
                 _cfg.Save();
 
-                if (_cfg.TgAutoStart)
-                {
-                    (bool ok, string msg) = await _tgManager.StartAsync(_cfg).ConfigureAwait(false);
-                    Log(msg, ok ? LogLevel.Success : LogLevel.Warning);
-                    notice = ok ? "Автозапуск с Windows включён, служба запущена в фоне." : "Автозапуск с Windows включён.";
-                    noticeOk = true;
-                }
-                else
-                {
-                    (bool ok, string msg) = await _tgManager.StopAsync(disableAutostart: true).ConfigureAwait(false);
-                    Log(msg, ok ? LogLevel.Info : LogLevel.Warning);
-                    notice = "Автозапуск с Windows отключён.";
-                    noticeOk = true;
-                }
+                (bool ok, string msg) = await _tgManager.SyncAutostartAsync(_cfg.TgAutoStart).ConfigureAwait(false);
+                Log(msg, ok ? LogLevel.Info : LogLevel.Warning);
+                notice = msg;
+                noticeOk = ok;
             }
-            else if (choice == 3)
+            else if (choice == 4)
             {
                 string? rawPort = PromptInputLine(
                     "ПОРТ TELEGRAM ПРОКСИ",
@@ -1101,7 +1113,7 @@ public sealed class MenuApp : IDisposable
                     {
                         _cfg.TgPort = newPort;
                         _cfg.Save();
-                        (bool ok, string msg) = _cfg.TgAutoStart
+                        (bool ok, string msg) = (_cfg.TgAutoStart && _cfg.TgEnabled)
                             ? (st.ServiceRunning
                                 ? await _tgManager.RestartIfRunningAsync(_cfg).ConfigureAwait(false)
                                 : await _tgManager.StartAsync(_cfg).ConfigureAwait(false))
