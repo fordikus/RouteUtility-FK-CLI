@@ -1,0 +1,6 @@
+app/
+release/
+src/bin/
+src/obj/
+zfk-cli-config.json
+*.log
