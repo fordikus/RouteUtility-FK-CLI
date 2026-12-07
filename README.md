@@ -1,31 +1,78 @@
-# RouteUtility-FK CLI
+# ⚡ Zakret-FK-CLI
 
-A lightweight command-line interface for managing advanced Windows network routing, system host configurations, and connectivity optimization.
+Консольная утилита (CLI) с удобным интерфейсом для управления расширенной маршрутизацией в Windows 10/11, системным файлом `hosts` и оптимизацией сетевых подключений.
 
-## Features
+Основано на наработках [bol-van/zapret](https://github.com) и [Flowseal/zapret-discord-youtube](https://github.com/Flowseal/zapret-discord-youtube).
 
-- **Network Configuration Manager:** Streamlined terminal dashboard for switching routing profiles and managing local connectivity optimization services.
-- **Host & List Management:** Quick access to routing lists and the Windows system `hosts` file for local configuration.
-- **Service Management:** Easy start/stop control and background Windows service autostart support.
-- **Connectivity Optimization:** Built-in tools for fine-tuning request handling, Windows 11 network adapters, and routing performance.
-- **Background Proxy Service:** Built-in headless local proxy running as an independent Windows service with no tray clutter.
-- **Seamless Updates:** Built-in automatic update mechanism to keep your configuration and CLI tool current.
-- **Modern Terminal UI:** Clean, responsive console interface designed for Windows 10 and 11 (Windows Terminal & CMD).
+> [!CAUTION]
+> ### ОСТОРОЖНО: ФЕЙКИ
+> Официальная версия утилиты публикуется **только** в этом репозитории. Не скачивайте сборки со сторонних сайтов и из поисковой выдачи — там могут быть вредоносные файлы.
 
-## Quick Install (PowerShell)
+> [!WARNING]
+> ### АНТИВИРУСЫ
+> Драйвер **WinDivert**, используемый для фильтрации трафика, может вызывать срабатывание антивирусов (обычно определяется как `RiskTool.Multi.WinDivert` или `PUA`). Сам по себе он не является вирусом, но необходим для работы маршрутизации.
+> 
+> **Решение:** добавьте папку с утилитой в исключения антивируса перед запуском.
 
-Run the following command in **PowerShell** (Windows 10 / 11):
+## 🚀 Быстрая установка (PowerShell)
+
+Откройте **PowerShell** от имени администратора и выполните команду:
 
 ```powershell
-irm https://raw.githubusercontent.com/fordikus/RouteUtility-FK-CLI/main/install.ps1 | iex
+irm https://githubusercontent.com | iex
 ```
 
-## Manual Installation
+## ⚙ Ручная установка и использование
 
-1. Download the latest release archive from the **Releases** page.
-2. Extract the archive to any folder.
-3. Run the launcher as Administrator and use the terminal dashboard to configure your connectivity preferences.
+1. **Включите Безопасный DNS (Secure DNS)** в браузере или в настройках Windows 11 (рекомендуется использовать `https://dns.google`).
+   - *Для владельцев роутеров Keenetic:* включите опцию «Транзит запросов» в настройках роутера.
+2. Скачайте актуальный архив со страницы [Releases](https://github.com).
+3. Нажмите правой кнопкой мыши по архиву → **Свойства** → поставьте галочку **Разблокировать** (если используете 7-Zip или PeaZip, этот шаг можно пропустить).
+4. Распакуйте архив в папку по пути, **не содержащему кириллицу и пробелы** (например, `C:\Zakret-FK`).
+5. Запустите **`ZapretFK.bat`** от имени администратора и выберите нужный режим в консольном меню.
 
-## License
+## ℹ Структура и описание файлов
 
-This project is licensed under the MIT License.
+- **`ZapretFK.bat`** — главный лаунчер с интерактивным консольным меню:
+  - **Управление профилями** — быстрое переключение стратегий маршрутизации и оптимизации соединений.
+  - **Управление службами** — установка утилиты в фоновую службу Windows (работает в фоне без лишних окон и значков в трее), проверка статуса и удаление служб.
+  - **Редактор Hosts и списков** — быстрый доступ к системному файлу `hosts` и пользовательским спискам маршрутизации.
+  - **Оптимизация Windows 11** — тонкая настройка сетевых адаптеров и встроенного локального фонового прокси.
+  - **Автообновление** — проверка и установка актуальных версий скриптов и баз.
+- **`install.ps1`** — скрипт автоматической загрузки и развертывания утилиты через PowerShell.
+- **`strategies/`** — готовые пресеты и конфигурации стратегий.
+- **`lists/`** — списки доменов и IP-адресов для маршрутизации и исключений.
+- **`bin/`**, **`lua/`**, **`scripts/`** — исполняемые модули, драйверы и вспомогательные скрипты.
+
+## ☑ Частые вопросы и проблемы
+
+### Ничего не происходит при запуске `ZapretFK.bat`
+- Убедитесь, что запускаете файл **от имени администратора**.
+- Проверьте карантин антивируса (возможно, был удалён файл `WinDivert.dll` или `WinDivert64.sys` из папки `bin`).
+- Убедитесь, что в пути к папке нет русских букв и спецсимволов.
+
+### Сброс сетевых настроек (если ничего не помогает)
+Если после экспериментов с профилями пропал доступ к сайтам, откройте командную строку (`cmd`) от имени администратора и по очереди выполните:
+```cmd
+netsh winsock reset
+netsh int ip reset all
+netsh winhttp reset proxy
+ipconfig /flushdns
+```
+После этого **перезагрузите компьютер**.
+
+### Как полностью удалить утилиту?
+1. Запустите `ZapretFK.bat` и остановите/удалите фоновую службу через меню.
+2. Перезагрузите ПК.
+3. Удалите папку с программой.
+
+> [!IMPORTANT]
+> Конфигурации со временем могут требовать обновления. Используйте встроенную функцию автообновления в меню утилиты, чтобы поддерживать списки и профили в актуальном состоянии.
+
+## ⭐ Поддержка проекта
+
+Если утилита оказалась полезной, поставьте ⭐ этому репозиторию в правом верхнем углу страницы!
+
+## ⚖ Лицензирование
+
+Проект распространяется под открытой лицензией **MIT**.
